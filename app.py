@@ -284,6 +284,22 @@ def marcar_devuelto(prestamo_id: int) -> None:
         )
 
 
+def marcar_varios_devueltos(prestamo_ids: list[int]) -> None:
+    if not prestamo_ids:
+        return
+    fecha_now = datetime.now().strftime("%d/%m/%Y %H:%M")
+    placeholders = ", ".join(["?"] * len(prestamo_ids))
+    with get_conn() as conn:
+        conn.execute(
+            f"""
+            UPDATE prestamos
+            SET estado = 'DEVUELTO', fecha_devolucion = ?
+            WHERE id IN ({placeholders})
+            """,
+            [fecha_now, *[int(i) for i in prestamo_ids]],
+        )
+
+
 def eliminar_prestamo(prestamo_id: int) -> None:
     with get_conn() as conn:
         conn.execute("DELETE FROM prestamos WHERE id = ?", (int(prestamo_id),))
@@ -526,6 +542,9 @@ def modal_registrar_prestamo() -> None:
 
 init_db()
 
+if "dev_nonce" not in st.session_state:
+    st.session_state.dev_nonce = 0
+
 col_t, col_btn = st.columns([6, 2])
 col_t.title("📓 Cuaderno de Cargo · Materiales y Equipos")
 if col_btn.button("📝 Crear Préstamo", type="primary", width="stretch"):
@@ -567,6 +586,9 @@ else:
     st.dataframe(df.style.apply(pintar_fila, axis=1), width="stretch", hide_index=True)
 
     st.markdown("### Acciones rápidas por registro")
+    seleccionados_devolver: list[int] = []
+    d_nonce = st.session_state.dev_nonce
+
     for p in prestamos:
         es_prestado = p["estado"] == "PRESTADO"
         color_estado = "#ef4444" if es_prestado else "#22c55e"
@@ -574,7 +596,19 @@ else:
         area_texto = f" | Área: **{p['area_lleva']}**" if p["area_lleva"] else ""
         cod_texto = f" · Cód. Pat.: `{p['codigo_item']}`" if p["tipo_item"] == "EQUIPO DE CÓMPUTO" and p["codigo_item"] else ""
 
-        c_det, c_acc, c_del = st.columns([6.5, 2, 1.5])
+        c_chk, c_det, c_acc, c_del = st.columns([0.6, 6.2, 1.8, 1.4])
+
+        if es_prestado:
+            marcado = c_chk.checkbox(
+                "Seleccionar para devolver",
+                key=f"sel_dev_{p['id']}_{d_nonce}",
+                label_visibility="collapsed",
+            )
+            if marcado:
+                seleccionados_devolver.append(int(p["id"]))
+        else:
+            c_chk.markdown("")
+
         c_det.markdown(
             f"<span style='color:{color_estado}; font-weight:700;'>● {etiqueta_estado}</span> · "
             f"**#{p['id']}**{cod_texto} · "
@@ -588,10 +622,20 @@ else:
         if es_prestado:
             if c_acc.button("↩️ Marcar Devuelto", key=f"dev_{p['id']}", width="stretch"):
                 marcar_devuelto(int(p["id"]))
+                st.session_state.dev_nonce = int(st.session_state.get("dev_nonce", 0)) + 1
                 st.rerun()
         else:
             c_acc.markdown("<span style='color:#22c55e; font-weight:700;'>✅ Devuelto</span>", unsafe_allow_html=True)
 
         if c_del.button("🗑️ Eliminar", key=f"del_{p['id']}", width="stretch"):
             eliminar_prestamo(int(p["id"]))
+            st.rerun()
+
+    if seleccionados_devolver:
+        if st.button(
+            f"↩️ Marcar seleccionados como devueltos ({len(seleccionados_devolver)})",
+            type="primary",
+        ):
+            marcar_varios_devueltos(seleccionados_devolver)
+            st.session_state.dev_nonce = int(st.session_state.get("dev_nonce", 0)) + 1
             st.rerun()

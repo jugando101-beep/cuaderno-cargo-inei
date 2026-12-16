@@ -298,7 +298,7 @@ def listar_prestamos(filtro_tipo: str = "TODOS", filtro_estado: str = "TODOS") -
     if filtro_estado != "TODOS":
         query += " AND estado = ?"
         params.append(filtro_estado)
-    query += " ORDER BY id DESC"
+    query += " ORDER BY CASE WHEN estado = 'PRESTADO' THEN 0 ELSE 1 END ASC, id DESC"
     with get_conn() as conn:
         rows = conn.execute(query, params).fetchall()
     result = []
@@ -325,21 +325,13 @@ def _al_elegir_material_ref() -> None:
         st.session_state["mostrar_buscador_mat"] = False
 
 
-def _al_cambiar_momento_fecha() -> None:
-    if st.session_state.get("tipo_fecha_sel") == "En el momento (con hora)":
-        ahora = datetime.now()
-        st.session_state["fecha_cal_input"] = ahora.date()
-        st.session_state["hora_momento_input"] = ahora.time().replace(second=0, microsecond=0)
-
-
 def _resetear_campos_formulario() -> None:
     st.session_state.confirm_duplicado = False
     st.session_state.borrador_prestamo = None
     st.session_state.desc_material_draft = ""
     st.session_state.desc_nonce = int(st.session_state.get("desc_nonce", 0)) + 1
+    st.session_state.form_nonce = int(st.session_state.get("form_nonce", 0)) + 1
     st.session_state.mostrar_buscador_mat = True
-    st.session_state.fecha_cal_input = date.today()
-    st.session_state.hora_momento_input = datetime.now().time().replace(second=0, microsecond=0)
 
 
 @st.dialog("📝 Registrar Préstamo en Cuaderno de Cargo")
@@ -352,14 +344,13 @@ def modal_registrar_prestamo() -> None:
         st.session_state.desc_material_draft = ""
     if "desc_nonce" not in st.session_state:
         st.session_state.desc_nonce = 0
+    if "form_nonce" not in st.session_state:
+        st.session_state.form_nonce = 0
     if "mostrar_buscador_mat" not in st.session_state:
         st.session_state.mostrar_buscador_mat = True
-    if "fecha_cal_input" not in st.session_state:
-        st.session_state.fecha_cal_input = date.today()
-    if "hora_momento_input" not in st.session_state:
-        st.session_state.hora_momento_input = datetime.now().time().replace(second=0, microsecond=0)
 
     personas = listar_personas_conocidas()
+    f_nonce = st.session_state.form_nonce
 
     tipo_item = st.radio(
         "📦 Tipo de registro",
@@ -410,19 +401,20 @@ def modal_registrar_prestamo() -> None:
             "⏱️ Momento del préstamo",
             ["En el momento (con hora)", "Fecha pasada (sin exigir hora)"],
             horizontal=True,
-            key="tipo_fecha_sel",
-            on_change=_al_cambiar_momento_fecha,
+            key=f"tipo_fecha_sel_{f_nonce}",
         )
         fecha_elegida = st.date_input(
             "📅 Fecha (DD/MM/AAAA) *",
+            value=date.today(),
             format="DD/MM/YYYY",
-            key="fecha_cal_input",
+            key=f"fecha_cal_input_{f_nonce}",
         )
         hora_elegida = None
         if momento_sel == "En el momento (con hora)":
             hora_elegida = st.time_input(
                 "🕒 Hora *",
-                key="hora_momento_input",
+                value=datetime.now().time().replace(second=0, microsecond=0),
+                key=f"hora_momento_input_{f_nonce}",
             )
 
     c3, c4 = st.columns(2)
@@ -570,7 +562,7 @@ else:
     def pintar_fila(row: pd.Series) -> list[str]:
         if row["estado"] == "PRESTADO":
             return ["background-color: #7f1d1d; color: #ffffff;"] * len(row)
-        return ["background-color: #14532d; color: #ffffff;"] * len(row)
+        return ["background-color: #14532d; color: #4ade80; font-weight: 600;"] * len(row)
 
     st.dataframe(df.style.apply(pintar_fila, axis=1), width="stretch", hide_index=True)
 
@@ -588,7 +580,8 @@ else:
             f"**#{p['id']}**{cod_texto} · "
             f"<span style='color:{color_estado}; font-weight:700;'>{p['descripcion_item']}</span> (x{p['cantidad']}) · "
             f"Pidió: <span style='color:{color_estado}; font-weight:700;'>{p['quien_lo_pidio']}</span> · "
-            f"Prestó: **{p['quien_esta_prestando']}** · Sede: **{p['sede']}**{area_texto} · *{p['fecha_prestamo']}*",
+            f"Prestó: <span style='color:{color_estado}; font-weight:700;'>{p['quien_esta_prestando']}</span> · "
+            f"Sede: **{p['sede']}**{area_texto} · *{p['fecha_prestamo']}*",
             unsafe_allow_html=True,
         )
 

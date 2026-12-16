@@ -6,6 +6,47 @@ import streamlit as st
 
 st.set_page_config(page_title="Cuaderno de Cargo · OTIN INEI", layout="wide")
 
+st.markdown(
+    """
+    <style>
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
+        padding-left: clamp(0.75rem, 2.5vw, 2.5rem);
+        padding-right: clamp(0.75rem, 2.5vw, 2.5rem);
+        max-width: 100%;
+    }
+    .fila-detalle {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        line-height: 1.45;
+    }
+    div[data-testid="stButton"] > button {
+        white-space: normal;
+        min-height: 2.4rem;
+    }
+    @media (max-width: 768px) {
+        h1 {
+            font-size: 1.45rem !important;
+        }
+        h3 {
+            font-size: 1.15rem !important;
+        }
+        [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: 0.5rem !important;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            width: 100% !important;
+            min-width: 100% !important;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "cuaderno_cargo.db"
 
@@ -545,7 +586,7 @@ init_db()
 if "dev_nonce" not in st.session_state:
     st.session_state.dev_nonce = 0
 
-col_t, col_btn = st.columns([6, 2])
+col_t, col_btn = st.columns([6.5, 2.5])
 col_t.title("📓 Cuaderno de Cargo · Materiales y Equipos")
 if col_btn.button("📝 Crear Préstamo", type="primary", width="stretch"):
     _resetear_campos_formulario()
@@ -596,7 +637,7 @@ else:
         area_texto = f" | Área: **{p['area_lleva']}**" if p["area_lleva"] else ""
         cod_texto = f" · Cód. Pat.: `{p['codigo_item']}`" if p["tipo_item"] == "EQUIPO DE CÓMPUTO" and p["codigo_item"] else ""
 
-        c_chk, c_det, c_acc, c_del = st.columns([0.6, 6.2, 1.8, 1.4])
+        c_chk, c_det, c_acc, c_del = st.columns([0.7, 5.8, 1.9, 1.6])
 
         if es_prestado:
             marcado = c_chk.checkbox(
@@ -610,12 +651,14 @@ else:
             c_chk.markdown("")
 
         c_det.markdown(
+            f"<div class='fila-detalle'>"
             f"<span style='color:{color_estado}; font-weight:700;'>● {etiqueta_estado}</span> · "
             f"**#{p['id']}**{cod_texto} · "
             f"<span style='color:{color_estado}; font-weight:700;'>{p['descripcion_item']}</span> (x{p['cantidad']}) · "
             f"Pidió: <span style='color:{color_estado}; font-weight:700;'>{p['quien_lo_pidio']}</span> · "
             f"Prestó: <span style='color:{color_estado}; font-weight:700;'>{p['quien_esta_prestando']}</span> · "
-            f"Sede: **{p['sede']}**{area_texto} · *{p['fecha_prestamo']}*",
+            f"Sede: **{p['sede']}**{area_texto} · *{p['fecha_prestamo']}*"
+            f"</div>",
             unsafe_allow_html=True,
         )
 

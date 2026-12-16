@@ -9,29 +9,12 @@ st.set_page_config(page_title="Cuaderno de Cargo · OTIN INEI", layout="wide")
 st.markdown(
     """
     <style>
-    .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2.5rem;
-        padding-left: clamp(0.75rem, 2.5vw, 2.5rem);
-        padding-right: clamp(0.75rem, 2.5vw, 2.5rem);
-        max-width: 100%;
-    }
     .fila-detalle {
         overflow-wrap: anywhere;
         word-break: break-word;
         line-height: 1.45;
     }
-    div[data-testid="stButton"] > button {
-        white-space: normal;
-        min-height: 2.4rem;
-    }
     @media (max-width: 768px) {
-        h1 {
-            font-size: 1.45rem !important;
-        }
-        h3 {
-            font-size: 1.15rem !important;
-        }
         [data-testid="stHorizontalBlock"] {
             flex-wrap: wrap !important;
             gap: 0.5rem !important;
@@ -634,8 +617,8 @@ else:
         es_prestado = p["estado"] == "PRESTADO"
         color_estado = "#ef4444" if es_prestado else "#22c55e"
         etiqueta_estado = "PRESTADO" if es_prestado else f"DEVUELTO ({p['fecha_devolucion'] or 'OK'})"
-        area_texto = f" | Área: **{p['area_lleva']}**" if p["area_lleva"] else ""
-        cod_texto = f" · Cód. Pat.: `{p['codigo_item']}`" if p["tipo_item"] == "EQUIPO DE CÓMPUTO" and p["codigo_item"] else ""
+        area_texto = f" | Área: <strong>{p['area_lleva']}</strong>" if p["area_lleva"] else ""
+        cod_texto = f" · Cód. Pat.: <code>{p['codigo_item']}</code>" if p["tipo_item"] == "EQUIPO DE CÓMPUTO" and p["codigo_item"] else ""
 
         c_chk, c_det, c_acc, c_del = st.columns([0.7, 5.8, 1.9, 1.6])
 
@@ -653,11 +636,11 @@ else:
         c_det.markdown(
             f"<div class='fila-detalle'>"
             f"<span style='color:{color_estado}; font-weight:700;'>● {etiqueta_estado}</span> · "
-            f"**#{p['id']}**{cod_texto} · "
+            f"<strong>#{p['id']}</strong>{cod_texto} · "
             f"<span style='color:{color_estado}; font-weight:700;'>{p['descripcion_item']}</span> (x{p['cantidad']}) · "
             f"Pidió: <span style='color:{color_estado}; font-weight:700;'>{p['quien_lo_pidio']}</span> · "
             f"Prestó: <span style='color:{color_estado}; font-weight:700;'>{p['quien_esta_prestando']}</span> · "
-            f"Sede: **{p['sede']}**{area_texto} · *{p['fecha_prestamo']}*"
+            f"Sede: <strong>{p['sede']}</strong>{area_texto} · <em>{p['fecha_prestamo']}</em>"
             f"</div>",
             unsafe_allow_html=True,
         )
